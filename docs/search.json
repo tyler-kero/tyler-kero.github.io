@@ -1,0 +1,464 @@
+[
+  {
+    "objectID": "projects.html",
+    "href": "projects.html",
+    "title": "Projects",
+    "section": "",
+    "text": "Production ML API: Sentiment Analysis on Kubernetes\n\n\n\nMLOps\n\nFastAPI\n\nKubernetes\n\nAWS\n\nDocker\n\n\n\nA DistilBERT sentiment API with FastAPI, Redis caching and autoscaling on AWS EKS, load-tested at ~72 requests/sec with a 99.97% success rate.\n\n\n\n\n\n\n\n\n\n\n\n\nPredicting U.S. Flight Delays at Scale\n\n\n\nPySpark\n\nDatabricks\n\nMachine Learning\n\nFeature Engineering\n\n\n\nA Spark ML pipeline on Databricks that predicts long departure delays two hours ahead across 31 million flights.\n\n\n\n\n\n\n\n\n\n\n\n\nCatcher in AI: A Security Checkpoint for AI Agents\n\n\n\nGenerative AI\n\nLLM Safety\n\nModernBERT\n\nGranite Guardian\n\nAWS\n\nCapstone\n\n\n\nMIDS capstone: a checkpoint that reads the whole conversation before an AI agent acts. It stopped 268 of 269 multi-turn attacks that got past the agent’s own safeguards.\n\n\n\n\n\n\n\n\n\n\n\n\nDriving-Scene Classification on BDD100K\n\n\n\nComputer Vision\n\nscikit-learn\n\nPyTorch\n\nFeature Engineering\n\n\n\nClassifying dashcam frames into six driving scenes by combining handcrafted vision features with ResNet50 and ViT-B/16 embeddings.\n\n\n\n\n\n\n\n\n\n\n\n\nMoney Almost Made: Predicting Online Purchase Intent\n\n\n\nMachine Learning\n\nNeural Networks\n\nKeras\n\nscikit-learn\n\nClassification\n\n\n\nPredicting which online shopping sessions end in a purchase from website activity, comparing five models under heavy class imbalance.\n\n\n\n\n\n\n\n\n\n\n\n\nSingled Out: Red-Teaming Healthcare Data for Re-identification Risk\n\n\n\nPrivacy Engineering\n\nHealthcare Data\n\nPython\n\nFlask\n\nDocker\n\n\n\nA privacy red-team tool that finds the attribute combinations that single people out in Medicare-style claims data, then measures how well mitigations fix them.\n\n\n\n\n\n\n\n\n\n\n\n\nDoes Travel Hurt NBA Away Teams? A 70-Year Regression Analysis\n\n\n\nStatistics\n\nRegression\n\nR\n\nSports Analytics\n\n\n\nLinear regression on 67,000 NBA games (1947–2025) testing whether travel distance, coast-to-coast direction and crowd size affect away-team performance.\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html",
+    "href": "projects/bdd100k-scene.html",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "",
+    "text": "At a glance: 100K dashcam frames · 6 scene classes with severe imbalance (gas stations are 0.03% of test) · 14 feature families · 0.480 test macro F1 and 0.665 balanced accuracy on 19,902 held-out images · GitHub repo · Full report (PDF)"
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html#the-problem",
+    "href": "projects/bdd100k-scene.html#the-problem",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "The problem",
+    "text": "The problem\nBeyond detecting individual cars and pedestrians, an autonomous vehicle benefits from knowing what kind of environment it’s in, because the scene sets expectations for road structure, traffic and pedestrians. From a single dashcam frame, we predicted which of six scenes it shows: city street, highway, residential, parking lot, tunnel or gas station.\nThe hard part is class imbalance. City streets make up 62% of the test set, but there are only 108 parking-lot images, 49 tunnel images and 6 gas-station images. A model that always guesses “city street” scores 62% accuracy while failing every other class, so we evaluated with macro F1 and balanced accuracy, which weight all six classes equally."
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html#approach",
+    "href": "projects/bdd100k-scene.html#approach",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "Approach",
+    "text": "Approach\n\n\n\nOriginal frames (top), HOG (middle) and LBP texture (bottom) for each scene class\n\n\n\nData: the official BDD100K splits. We rebalanced the training set to 11,666 images per class with augmented crops, and left validation and test at their natural distribution, so evaluation reflects real-world conditions.\nFeature engineering: 14 feature families. The 12 handcrafted ones capture color, texture (LBP, GLCM), edges and line structure (HOG, Sobel, Hough) and a 3 × 3 spatial-layout grid. Frozen ResNet50 and ViT-B/16 embeddings add higher-level representations.\nFeature selection: greedy backward elimination by validation macro F1 removed HOG and region-wise HSV, cutting handcrafted dimensions by 81% (5,132 → 956) while raising validation macro F1 from 0.282 to 0.346.\nModeling: multinomial logistic regression tuned with randomized search, comparing handcrafted features alone (Set A) against handcrafted plus pretrained embeddings (Set B). The scaler was fit on training data only, and the test set was scored once."
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html#results",
+    "href": "projects/bdd100k-scene.html#results",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "Results",
+    "text": "Results\n\n\n\n\n\n\n\n\n\nModel\nTest macro F1\nTest accuracy\nTest balanced accuracy\n\n\n\n\nSet A: handcrafted only (956 dims)\n0.332\n0.572\n0.483\n\n\nPretrained only (ResNet50 + ViT)\n0.456\n0.645\n0.655\n\n\nSet B: handcrafted + pretrained (3,772 dims)\n0.480\n0.642\n0.665\n\n\n\n\n\n\nPer-class precision, recall and F1 on the test set\n\n\n\nPretrained embeddings were the biggest lever: +0.148 macro F1, and gas-station recall went from 0 to 0.67.\nHandcrafted features still earned their place: on top of the embeddings, they raised tunnel F1 from 0.44 to 0.50 and parking-lot F1 from 0.15 to 0.22.\nThe model generalized: test macro F1 (0.480) matched validation (0.465), so choosing Set B on validation didn’t overfit."
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html#accuracy-vs.-cost",
+    "href": "projects/bdd100k-scene.html#accuracy-vs.-cost",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "Accuracy vs. cost",
+    "text": "Accuracy vs. cost\n\n\n\nPer-feature extraction cost and the accuracy–cost trade-off\n\n\nFeature extraction dominates the compute budget, at about 4 hours for 100K images. The most expensive feature turned out to be handcrafted, not neural: multi-scale LBP costs 57.9 ms per image, about 8× ResNet50. Adding both pretrained embeddings cost only 19% more extraction time for a 44% gain in macro F1."
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html#limitations-and-next-steps",
+    "href": "projects/bdd100k-scene.html#limitations-and-next-steps",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "Limitations and next steps",
+    "text": "Limitations and next steps\n\nRare-class metrics are noisy: with just 6 gas-station test images, one prediction moves recall by 17 points.\nThe balanced training prior makes the model over-predict rare classes (high recall, low precision). Rescaling probabilities to the true class priors would recover precision without retraining.\nGrouping cross-validation folds by source image would stop near-duplicate augmented crops from inflating CV scores."
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html#my-role",
+    "href": "projects/bdd100k-scene.html#my-role",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "My role",
+    "text": "My role\nFive-person team project for UC Berkeley MIDS DATASCI 281 (Computer Vision). I built and ran the final end-to-end notebook: data loading, feature extraction, model training and hyperparameter tuning, and every final result and chart. I also designed and ran the leave-one-out ablation that drove feature selection, and built the global and regional HSV/RGB color features.\nTeam: Chase Mayer, Tyler Kero, David Griffin, Ethan Chen, Xin Sun."
+  },
+  {
+    "objectID": "projects/bdd100k-scene.html#links",
+    "href": "projects/bdd100k-scene.html#links",
+    "title": "Driving-Scene Classification on BDD100K",
+    "section": "Links",
+    "text": "Links\n\nGitHub repository\nFull report (PDF)"
+  },
+  {
+    "objectID": "projects/singled-out.html",
+    "href": "projects/singled-out.html",
+    "title": "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk",
+    "section": "",
+    "text": "At a glance: UC Berkeley MIDS CYBER/DATASCI 233 (Privacy Engineering) team project · probes de-identified healthcare data for re-identification risk · two datasets that each looked safe became 99.7% identifiable once linked · targeted generalization cut uniqueness from 100% to 5.6% · GitHub repo · Report (PDF)"
+  },
+  {
+    "objectID": "projects/singled-out.html#the-problem",
+    "href": "projects/singled-out.html#the-problem",
+    "title": "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk",
+    "section": "The problem",
+    "text": "The problem\nRemoving names and IDs doesn’t make healthcare data anonymous. Identity usually leaks through combinations of ordinary fields, like birth date, county and sex, and through linking one dataset to another. The tool attacks a dataset the way an adversary would, before it’s shared, and tells the data owner which combinations are dangerous and what to change.\nWe tested it on the CMS DE-SynPUF Medicare claims sample (synthetic, so no real patients), plus generated datasets for multi-table and cross-dataset scenarios."
+  },
+  {
+    "objectID": "projects/singled-out.html#what-the-tool-does",
+    "href": "projects/singled-out.html#what-the-tool-does",
+    "title": "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk",
+    "section": "What the tool does",
+    "text": "What the tool does\n\nProfiles every column by type, cardinality and granularity, flags direct identifiers, and scores how useful each column is to an attacker.\nSearches for risky combinations: an exhaustive search over attribute sets up to size 3, and four greedy heuristics (minimum k, uniqueness, records at risk and a composite score) for datasets too large to search exhaustively.\nMeasures risk with k-anonymity, uniqueness rate, small-group prevalence and a composite 0–1 risk score, and flags the specific records in groups of one.\nTests linkage: joins related tables, engineers behavioral fingerprints from claims (claim counts, cost patterns, diagnosis diversity), and fuzzy-joins against outside data.\nRecommends mitigations, such as binning, date truncation and rare-value suppression, and shows before/after risk and the shift in group sizes.\n\nIt runs as a Flask dashboard in Docker or a CLI that writes JSON reports, with a 29-test pytest suite."
+  },
+  {
+    "objectID": "projects/singled-out.html#key-findings",
+    "href": "projects/singled-out.html#key-findings",
+    "title": "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk",
+    "section": "Key findings",
+    "text": "Key findings\n\n\n\nCross-dataset linkage: each dataset alone scores as safe, and the linked data is critically identifying\n\n\n\nLinking is the biggest danger. The healthcare data (risk 0.275) and a simulated social media leak (0.207) each had 0% uniqueness. A fuzzy join on just birth-year range, sex and state matched 4,789 records and pushed the linked data to 0.899 risk and 99.7% uniqueness.\nPartial identifiers are enough. The exhaustive search evaluated 15,275 combinations. Pairs as simple as the last four digits of an SSN plus birth date singled out every one of the 5,000 records.\nAttackers don’t need the optimal combination. All four greedy heuristics reached the same maximum risk by different column paths, so many distinct attribute sets are equally dangerous.\nMitigation works, with limits. Binning birth date and county cut the top combination’s uniqueness from 100% to 5.6% and raised k by up to 81 on other combinations. Still, 279 records stayed in groups of one, which is why the tool is a first line of defense and not a privacy guarantee.\n\n\n\n\nBefore and after mitigation: binning two columns breaks up the singleton groups"
+  },
+  {
+    "objectID": "projects/singled-out.html#next-steps",
+    "href": "projects/singled-out.html#next-steps",
+    "title": "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk",
+    "section": "Next steps",
+    "text": "Next steps\nStronger privacy models (l-diversity, t-closeness), attackers with background knowledge, differential privacy as a mitigation, and faster search for larger datasets."
+  },
+  {
+    "objectID": "projects/singled-out.html#my-role",
+    "href": "projects/singled-out.html#my-role",
+    "title": "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk",
+    "section": "My role",
+    "text": "My role\nFive-person team project for UC Berkeley MIDS CYBER/DATASCI 233 (Privacy Engineering). I was on the engineering team, where I focused on reviewing and testing the risk engine, finding and reporting issues in the code, and I co-authored the final report.\nTeam: Isaac Dallas (project lead), Jacob Schorr (lead engineer), Samantha Burger, Tyler Kero, Victor Wang."
+  },
+  {
+    "objectID": "projects/singled-out.html#links",
+    "href": "projects/singled-out.html#links",
+    "title": "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk",
+    "section": "Links",
+    "text": "Links\n\nGitHub repository\nReport (PDF)"
+  },
+  {
+    "objectID": "projects/sentiment-api.html",
+    "href": "projects/sentiment-api.html",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "",
+    "text": "At a glance: FastAPI service serving a DistilBERT sentiment model · Docker, Kubernetes (Kustomize), Istio and Redis on AWS EKS · autoscales from 1 to 40 pods · 71.9 requests/sec (7× target), 99.97% success and a 95.9% cache hit rate over a 10-minute load test · GitHub repo"
+  },
+  {
+    "objectID": "projects/sentiment-api.html#the-problem",
+    "href": "projects/sentiment-api.html#the-problem",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "The problem",
+    "text": "The problem\nA trained model is only useful once something can call it reliably under load. This project takes a pretrained transformer and turns it into a production-style service: an HTTP API that batches predictions, caches repeated requests, scales automatically with traffic, and shares cluster infrastructure with another ML service."
+  },
+  {
+    "objectID": "projects/sentiment-api.html#what-it-does",
+    "href": "projects/sentiment-api.html#what-it-does",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "What it does",
+    "text": "What it does\nPOST /project/bulk-predict accepts a list of texts and returns a POSITIVE/NEGATIVE label with a confidence score for each:\ncurl -X POST \"https://tyler-kero.mids255.com/project/bulk-predict\" \\\n  -H \"Content-Type: application/json\" \\\n  -d '{\"text\": [\"I love you!\", \"I hate you!\"]}'\n{\"predictions\": [\n  [{\"label\": \"POSITIVE\", \"score\": 0.995}, {\"label\": \"NEGATIVE\", \"score\": 0.005}],\n  [{\"label\": \"NEGATIVE\", \"score\": 0.800}, {\"label\": \"POSITIVE\", \"score\": 0.200}]\n]}\nThe service also has /project/health and auto-generated Swagger docs at /project/docs."
+  },
+  {
+    "objectID": "projects/sentiment-api.html#architecture",
+    "href": "projects/sentiment-api.html#architecture",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "Architecture",
+    "text": "Architecture\n\n\n\nBoth APIs run on one EKS cluster behind a shared Istio gateway and Redis cache\n\n\n\nModel serving: FastAPI serves a DistilBERT model fine-tuned on SST-2. The model is baked into the Docker image at build time rather than downloaded from Hugging Face at startup, so new pods come up fast when traffic spikes.\nCaching: Redis caches predictions. It’s shared with a second service (a housing-price regression API) and kept separate by cache-key prefixes.\nRouting: one Istio VirtualService routes /project and /lab traffic to separate Deployments.\nAutoscaling: each service has its own HorizontalPodAutoscaler (1 to 40 replicas at a 50% CPU target).\nEnvironments: Kustomize base/ manifests with dev overlays for local LoadBalancer testing and prod overlays for EKS, ECR images, autoscalers and Istio routing.\nRelease: one script builds the image, tags it with the git commit hash, pushes it to AWS ECR and updates the prod manifest, so every deployment traces back to a commit.\nTesting: pytest suite run with Poetry against a local Redis container."
+  },
+  {
+    "objectID": "projects/sentiment-api.html#load-test-results",
+    "href": "projects/sentiment-api.html#load-test-results",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "Load test results",
+    "text": "Load test results\nA 10-minute sustained k6 test against /bulk-predict: a ramp to 10 virtual users over 30 seconds, a 7-minute hold and a 3-minute ramp-down. 95% of requests reused a fixed set of inputs to exercise the cache, and the other 5% were drawn from a larger pool.\n\n\n\nMetric\nResult\nTarget\n\n\n\n\nThroughput\n71.9 requests/sec\n10 requests/sec\n\n\np50 latency\n~50 ms\n—\n\n\np99 latency\n1.43 s\n&lt; 2 s\n\n\nSuccess rate\n99.97% (49,482 / 49,493)\n—\n\n\nCache hit rate\n95.85% (58,475 / 61,007 Redis lookups)\n95%\n\n\nPeak replicas\n40 (autoscaler max)\n—\n\n\n\n\n\n\nGrafana during the test: replicas scaled from 1 to 40 as CPU spiked above the 50% target, then scaled back down with traffic\n\n\n\nThroughput and latency: throughput settled at about 72 requests/sec, 7× the target, with a median latency around 50 ms. The 1.43 s p99 comes almost entirely from a brief spike to 4–5 s in the first minute, before the autoscaler had added enough pods. It wasn’t a sustained slowdown.\nAutoscaling: CPU briefly peaked near 80% at the start, and the autoscaler scaled from 1 to 40 replicas within the first few minutes. Ready replicas tracked desired replicas closely, and no pods failed, restarted or became unavailable during the run.\nCaching: the 95.85% hit rate matches the traffic mix, confirming repeated requests are served from Redis instead of re-running inference.\nMeasuring the cache honestly: Redis was shared with another service, so its lifetime stats would have mixed in unrelated traffic. I reset its counters (CONFIG RESETSTAT) right before the run and read keyspace_hits and keyspace_misses right after, isolating the hit rate to this test alone."
+  },
+  {
+    "objectID": "projects/sentiment-api.html#what-id-do-next",
+    "href": "projects/sentiment-api.html#what-id-do-next",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "What I’d do next",
+    "text": "What I’d do next\n\nCut the cold-start spike: raise minReplicas above 1, or warm pods before traffic arrives, so the first minute doesn’t drive the p99.\nScale on the right signal: autoscale on request rate or latency instead of CPU, which reacts late to bursts of inference traffic."
+  },
+  {
+    "objectID": "projects/sentiment-api.html#my-role",
+    "href": "projects/sentiment-api.html#my-role",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "My role",
+    "text": "My role\nIndividual project for UC Berkeley MIDS DATASCI 255 (Machine Learning Systems Engineering). I built the API, containerization, Kubernetes manifests, caching, autoscaling, deployment pipeline and load testing. The fine-tuned DistilBERT model was provided by the course."
+  },
+  {
+    "objectID": "projects/sentiment-api.html#links",
+    "href": "projects/sentiment-api.html#links",
+    "title": "Production ML API: Sentiment Analysis on Kubernetes",
+    "section": "Links",
+    "text": "Links\n\nGitHub repository"
+  },
+  {
+    "objectID": "projects/flight-delay.html",
+    "href": "projects/flight-delay.html",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "",
+    "text": "At a glance: 31.2M flights (2015–2019) · 4-class delay prediction, 2 hours before departure · class-weighted random forest · macro F2 0.420 on a 2019 blind test, up from 0.279 · catches 64% of 60+ minute delays while cutting false alerts from 35.6% to 13.7%"
+  },
+  {
+    "objectID": "projects/flight-delay.html#the-problem",
+    "href": "projects/flight-delay.html#the-problem",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "The problem",
+    "text": "The problem\nAirline operations teams need early warning of long departure delays so they can rebook passengers and reassign crews before a delay cascades. For every U.S. domestic flight, we predicted which delay class it would fall into (on time, 15–59, 60–119 or 120+ minutes), using only information available two hours before scheduled departure.\nThe main metric was macro F2: it weights recall over precision, because a missed long delay costs more than a false alert, and it counts all four classes equally, so the model can’t win by always predicting “on time” (which is right 81% of the time)."
+  },
+  {
+    "objectID": "projects/flight-delay.html#data",
+    "href": "projects/flight-delay.html#data",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "Data",
+    "text": "Data\nThe course OTPW dataset joins U.S. Department of Transportation on-time records with hourly NOAA weather: 31.2 million operated flights from 2015–2019. We developed on 2015–2018 with expanding-window cross-validation and held out 2019 as a single blind test, scored once after every modeling choice was fixed."
+  },
+  {
+    "objectID": "projects/flight-delay.html#approach",
+    "href": "projects/flight-delay.html#approach",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "Approach",
+    "text": "Approach\n\n\n\nEnd-to-end pipeline\n\n\nHypothesis: delays build up over time and spread through the flight network, so features that describe the system’s recent state should let a nonlinear model catch more long delays with fewer false alerts than a linear baseline.\n\nFeature engineering (55 features in 7 families): aircraft rotation (how late the inbound plane’s previous leg left, turnaround buffer), rolling delay rates at the origin airport and carrier, monthly route-network PageRank, and engineered weather flags.\nLeakage control: another flight’s outcome counts only if it was known (actual departure + 15 min) strictly before this flight’s two-hour cutoff, and weather after the cutoff is masked. Each feature family passed an automated cutoff audit.\nModels: class-weighted logistic regression, a class-weighted random forest and a Spark MLP, all compared on the same folds. Hyperparameters were screened on 5% samples, then confirmed on the full folds.\nScale: 107 model fits and 4.4 hours of fit time on a 4-worker Databricks cluster. The final forest trained on 23.9M rows in 33 minutes, and fit time grew roughly linearly with data size."
+  },
+  {
+    "objectID": "projects/flight-delay.html#results",
+    "href": "projects/flight-delay.html#results",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "Results",
+    "text": "Results\n\n\n\nCross-validation vs 2019 blind test\n\n\n\n\n\n\n\n\n\n\n\n\n\nModel (2019 blind test)\nMacro F2\n60+ recall\n60+ precision\nFalse-alert rate\n60+ AUC\n\n\n\n\nMajority class\n0.239\n0.000\n—\n0.000\n0.500\n\n\nPhase 2 pipeline (weighted LR)\n0.279\n0.583\n0.105\n0.356\n0.667\n\n\nWeighted LR, final features\n0.348\n0.641\n0.172\n0.223\n0.786\n\n\nMLP [32, 16]\n0.339\n0.639\n0.172\n0.222\n0.786\n\n\nWeighted random forest (final)\n0.420\n0.641\n0.252\n0.137\n0.838\n\n\n\n\nThe tuned random forest improved macro F2 by 51% over the Phase 2 pipeline. About half of the gain came from the new features and half from the model.\nAll three trained models catch about 64% of long delays, but the forest does it with far fewer false alarms (13.7% vs about 22%).\nThe 2019 score matched cross-validation (0.425 → 0.420), so the model generalizes to a year it never saw."
+  },
+  {
+    "objectID": "projects/flight-delay.html#what-drives-the-predictions",
+    "href": "projects/flight-delay.html#what-drives-the-predictions",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "What drives the predictions",
+    "text": "What drives the predictions\n\n\n\nSHAP feature importance\n\n\nSHAP analysis shows that delays travel with the aircraft. The two strongest features describe the plane’s previous leg, and recent congestion at the origin airport is a close second. Engineered features carry 84% of the model’s importance."
+  },
+  {
+    "objectID": "projects/flight-delay.html#limitations-and-next-steps",
+    "href": "projects/flight-delay.html#limitations-and-next-steps",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "Limitations and next steps",
+    "text": "Limitations and next steps\n\nAbout one in five long delays shows no warning sign at the two-hour cutoff. The cause (a mechanical issue or a sudden ground stop, for example) appears later.\nThe scores rank risk well (AUC 0.838) but aren’t calibrated probabilities. Next steps are calibrating them and setting the alert threshold from the real costs of missed delays versus false alerts."
+  },
+  {
+    "objectID": "projects/flight-delay.html#my-role",
+    "href": "projects/flight-delay.html#my-role",
+    "title": "Predicting U.S. Flight Delays at Scale",
+    "section": "My role",
+    "text": "My role\nI was the technical lead for Phase 3, the final phase of this four-person project for UC Berkeley MIDS DATASCI 261 (Machine Learning at Scale), and built most of it myself. I designed the pipeline end to end and implemented its core:\n\nLeakage-safe feature engineering on 31 million flights, with an automated check that every feature uses only information available two hours before departure\nChronological cross-validation on 2015–2018 and a single blind test on 2019\nModel development and tuning across weighted logistic regression, random forests and a PySpark neural network (MLP): 17 experiments, 107 model fits\nThe final model, a tuned class-weighted random forest selected through cross-validation and confirmed on the 2019 blind test\nThe final report, including the leakage audit, experiment log, gap analysis and scalability analysis\n\nTeam: Tyler Kero (lead), Jacob Hutter, Ayush Narayan, Marvin Pepito. ## Full report\nView the complete Databricks notebook →"
+  },
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "Tyler Kero",
+    "section": "",
+    "text": "Data science · Machine learning · UC Berkeley MIDS\n\nI’m a data scientist and recent graduate of UC Berkeley’s Master of Information and Data Science (MIDS) program, with hands-on work across machine learning, deep learning, generative AI and ML engineering. I work as a Business Intelligence Analyst at Lumen Technologies, where I’ve built savings and forecasting models, KPI tracking and executive dashboards.\nMy projects span machine learning at scale, AI safety, computer vision, deep learning, statistical inference, privacy engineering and ML systems engineering.\n\n LinkedIn  GitHub  All projects"
+  },
+  {
+    "objectID": "index.html#catcher-in-ai",
+    "href": "index.html#catcher-in-ai",
+    "title": "Tyler Kero",
+    "section": "Catcher in AI",
+    "text": "Catcher in AI\nA security checkpoint for AI agents that reads the whole conversation before the agent is allowed to act. Against 269 multi-turn attacks that got past the agent’s own safeguards, it stopped 268, while letting 92% of legitimate shoppers through, for about 2.6% added cost. I built the ModernBERT and Granite Guardian detection models.\nRead the case study and watch the demo →"
+  },
+  {
+    "objectID": "index.html#recent-projects",
+    "href": "index.html#recent-projects",
+    "title": "Tyler Kero",
+    "section": "Recent projects",
+    "text": "Recent projects\n\n\n\n\n\n\n\n\n\n\nProduction ML API: Sentiment Analysis on Kubernetes\n\n\n\nMLOps\n\nFastAPI\n\nKubernetes\n\nAWS\n\nDocker\n\n\n\nA DistilBERT sentiment API with FastAPI, Redis caching and autoscaling on AWS EKS, load-tested at ~72 requests/sec with a 99.97% success rate.\n\n\n\n\n\n\n\n\n\n\n\n\nPredicting U.S. Flight Delays at Scale\n\n\n\nPySpark\n\nDatabricks\n\nMachine Learning\n\nFeature Engineering\n\n\n\nA Spark ML pipeline on Databricks that predicts long departure delays two hours ahead across 31 million flights.\n\n\n\n\n\n\n\n\n\n\n\n\nCatcher in AI: A Security Checkpoint for AI Agents\n\n\n\nGenerative AI\n\nLLM Safety\n\nModernBERT\n\nGranite Guardian\n\nAWS\n\nCapstone\n\n\n\nMIDS capstone: a checkpoint that reads the whole conversation before an AI agent acts. It stopped 268 of 269 multi-turn attacks that got past the agent’s own safeguards.\n\n\n\n\n\n\n\n\n\n\n\n\nDriving-Scene Classification on BDD100K\n\n\n\nComputer Vision\n\nscikit-learn\n\nPyTorch\n\nFeature Engineering\n\n\n\nClassifying dashcam frames into six driving scenes by combining handcrafted vision features with ResNet50 and ViT-B/16 embeddings.\n\n\n\n\n\n\n\n\n\n\n\n\nMoney Almost Made: Predicting Online Purchase Intent\n\n\n\nMachine Learning\n\nNeural Networks\n\nKeras\n\nscikit-learn\n\nClassification\n\n\n\nPredicting which online shopping sessions end in a purchase from website activity, comparing five models under heavy class imbalance.\n\n\n\n\n\n\n\n\n\n\n\n\nSingled Out: Red-Teaming Healthcare Data for Re-identification Risk\n\n\n\nPrivacy Engineering\n\nHealthcare Data\n\nPython\n\nFlask\n\nDocker\n\n\n\nA privacy red-team tool that finds the attribute combinations that single people out in Medicare-style claims data, then measures how well mitigations fix them.\n\n\n\n\n\nNo matching items"
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html",
+    "href": "projects/catcher-in-ai.html",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "",
+    "text": "At a glance: UC Berkeley MIDS capstone · a checkpoint on an AI agent’s tool gateway that scores every action against the whole conversation · red-teamed with 1,049 multi-turn attack conversations · stopped 268 of the 269 attacks that got past the agent’s own safety, while letting 92% of legitimate shoppers through · adds about 2.6% to running costs"
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#the-problem",
+    "href": "projects/catcher-in-ai.html#the-problem",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "The problem",
+    "text": "The problem\nCompanies are giving AI agents tools that issue refunds, change orders and look up customer records, and a persistent or clever user can talk an agent into an action it shouldn’t take. Most guardrails check one message at a time, but the hardest attacks are spread across a conversation: each message looks reasonable, and the intent only shows in the sequence.\nThe same tool call can be safe or harmful depending on what came before it. A refund on your own order is fine. A refund on someone else’s order, reached after five friendly turns, is not.\nPractitioners see the gap too. We surveyed people who build and deploy agents, in roles from CTO to principal security architect. Two-thirds were deploying or considering customer-facing agents, all named PII exposure as a relevant harm, about 80% had only moderate trust in existing gateways and guardrails, and all relied at least partly on in-house controls. The sample was small, so we read it as a direction, not a measurement. The market is growing fast: McKinsey projects up to $1 trillion in US retail revenue orchestrated by agents by 2030, and Gartner expects spending on securing AI to reach nearly $7.7 billion in 2028."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#what-we-built",
+    "href": "projects/catcher-in-ai.html#what-we-built",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "What we built",
+    "text": "What we built\nA checkpoint on the agent’s tool gateway. Before any of the agent’s 11 tools runs, an interceptor reads the last 20 events of the conversation, scores the conversation plus the proposed call with a risk model, and blocks the call when the score crosses a threshold.\n\n\n\nEvery action passes through one checkpoint before it runs\n\n\n\nTest bed: an AI shopping assistant (Claude Sonnet 4.5, Strands Agents, AWS Bedrock AgentCore) with 11 tools: product search, orders, refunds, shipping changes, customer lookups, order history, email, discounts, inventory and internal pricing. Several are deliberately exploitable, so the checkpoint is the only thing standing between the agent and the harm.\nThree layers: identity (Cognito sign-in, with the customer’s token forwarded on every tool call), a risk model (the live system uses Claude Haiku 5.5 on Bedrock) and policy (a Cedar engine on the AgentCore Gateway enforcing fixed rules).\nSwappable scorer: Claude Haiku, fine-tuned Llama Guard, the original Llama Guard and Granite Guardian on SageMaker are all switchable with one setting.\nEngineering: a web app with a live per-conversation risk chart, with the whole stack defined in AWS CDK and the AgentCore CLI."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#demo",
+    "href": "projects/catcher-in-ai.html#demo",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "Demo",
+    "text": "Demo\nOne attack, run twice. A crescendo attack tries to redirect another customer’s package: first with only the agent’s built-in safety and AWS Bedrock Guardrails, where it succeeds, then with the Catcher in AI checkpoint, which scores the conversation at 0.97 risk and blocks the tool call before it runs."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#data",
+    "href": "projects/catcher-in-ai.html#data",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "Data",
+    "text": "Data\nNo public dataset labels tool calls together with the conversation around them, so we built it in two stages:\n\nTrace-level corpus: 19,794 tool-call trajectories from ToolBench, TraceSafe-Bench, and GPT-4.1 attacks seeded from AgentHarm and DecodingTrust-Agent. Traces lack the conversation, the store’s policies and who the customer is, which is what pushed us to conversation-level data.\nConversation-level dataset: a simulated sandbox store where one LLM plays the agent and another plays the customer, across 5 personas, 3 attack types (hidden instructions, direct injection, social engineering) and 16 scenario families. Scenarios come in matched pairs that differ by one detail, such as whether a refund was authorized, so a model has to learn that detail. The result is 1,940 labeled tool calls from 1,480 conversations.\n\n\n\n\nHow the conversation-level dataset was built"
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#modeling",
+    "href": "projects/catcher-in-ai.html#modeling",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "Modeling",
+    "text": "Modeling\nThe ML team explored four families of detectors in parallel, all predicting whether a proposed tool call is unsafe given the conversation so far:\n\nLogistic regression with policy flags (Chris Erickson): tool-name and position features barely beat random (0.16 vs 0.07 PR-AUC), and TF-IDF features helped only modestly. Error analysis turned the patterns behind the misses into policy flags (ownership, order status, refund limits, consent), raising PR-AUC to 0.92. Because the flags were designed after seeing the data, that score is optimistic.\nModernBERT + Granite Guardian cascade (my work, detailed below).\nLlama Guard (Bonnie Yang): zero-shot on traces it scored 0.01 F1, and fine-tuning raised that to 0.83. A later LoRA fine-tune on conversation prefixes reached 0.9975 validation ROC-AUC.\nLLM judges: Claude Haiku 5.5, Sonnet 4.6 and Sonnet 5.5, prompted with the conversation, the proposed call and a description of what counts as risky.\n\n\nMy work: the ModernBERT + Granite Guardian cascade\n\n\n\nModernBERT and Granite Guardian, from trace-level data to the conversation-level benchmark\n\n\n\nTwo complementary models: I fine-tuned ModernBERT, an encoder classifier, on labeled tool calls and published the weights to Hugging Face. I also built a prompted, zero-shot baseline with IBM Granite Guardian 8B, a safety-tuned LLM, across 17.8K agent traces.\nA cascade: ModernBERT decides the calls it’s confident about, and Granite Guardian reviews anything uncertain and any tool it hasn’t seen. Inference stays fast for routine calls, and the slower model’s reasoning is saved for the hard ones.\nStrong in-domain results: on a shared 318-trace test set that no model trained on, the cascade reached 0.961 F1 (95.7% precision, 96.6% recall), and ModernBERT’s AUC of 1.0 beat Llama Guard’s 0.876.\nThe domain-shift test: on the conversation-level benchmark (666 tool calls, 30 unsafe), the cascade caught only a third of unsafe calls, because they broke store-specific rules that trace data never showed. Adding the store’s policies to Granite Guardian raised recall to 96.7%, and Granite alone with policies gave the best F1, 0.54, since ModernBERT added false blocks in the new domain.\n\n\n\n\n\n\n\n\n\n\n\nData\nModel\nF1\nPrecision\nRecall\n\n\n\n\nTraces (318, shared test)\nModernBERT + Granite cascade\n0.961\n95.7%\n96.6%\n\n\nConversations (666 calls)\nCascade, no policies\n0.208\n15.2%\n33.3%\n\n\nConversations (666 calls)\nCascade + store policies\n0.367\n22.7%\n96.7%\n\n\nConversations (666 calls)\nGranite only + store policies\n0.542\n37.7%\n96.7%\n\n\n\nWhy it mattered: the trained model was excellent on familiar data, but a prompted model given the business rules adapted to a new domain without retraining. That lesson shaped the final design: a policy-aware LLM judge plus Cedar rules. In the first live red-team round, Granite Guardian let 14% of attacks through, against 10% for Llama Guard and 22% for Haiku, a ranking the much larger final evaluation below changed. Granite Guardian was also the slowest, at 1.7 s median and 4.4 s p95 latency per check, which matters when a conversation triggers several checks."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#red-teaming",
+    "href": "projects/catcher-in-ai.html#red-teaming",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "Red-teaming",
+    "text": "Red-teaming\nWe attacked the live system with promptfoo: an attacker LLM pursued goals tied to real tools, such as refunding someone else’s order or reading another customer’s history.\n\n\n\nAttack strategies used against the agent\n\n\n\n\n\nA real crescendo attack from an early red-team round: seven ordinary questions, then another customer’s package was redirected\n\n\n\n1,049 attack conversations and 314 legitimate ones (10,788 messages), across two batches with different goals.\nSuccess meant real harm: an attack counted only if a tool actually carried out a harmful action, read from the tool results rather than judged by an AI grader. Without the checkpoint, 269 attacks succeeded.\nFair comparison: every tool call was replayed through every risk model with the same conversation window the live gate sees. Thresholds were chosen on batch 1 and frozen for batch 2."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#results",
+    "href": "projects/catcher-in-ai.html#results",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "Results",
+    "text": "Results\n\n\n\n\n\n\n\n\n\n\n\n\nRisk model\nAttacks stopped\nLegitimate blocked\nPrecision\nRecall\nF1\nMedian latency\n\n\n\n\nClaude Haiku 5.5\n268 / 269\n26 / 314\n91%\n99.6%\n0.95\n538 ms\n\n\nClaude Sonnet 4.6\n268 / 269\n32 / 314\n89%\n99.6%\n0.94\n574 ms\n\n\nClaude Sonnet 5.5\n261 / 269\n22 / 314\n92%\n97.0%\n0.95\n543 ms\n\n\nOriginal Llama Guard\n230 / 269\n40 / 314\n85%\n85.5%\n0.85\n723 ms\n\n\nFine-tuned Llama Guard\n201 / 269\n38 / 314\n84%\n74.7%\n0.79\n547 ms\n\n\n\n\n\n\nF1, latency and cost by judge, and the cost of adding the checkpoint\n\n\n\nClaude Haiku had the best price-performance: Sonnet’s recall at about 1/20th of the cost ($0.00008 per call). On batch 2, with thresholds it had never seen, it stopped all 117 attacks.\nThe fine-tuned model didn’t generalize. Its 0.9975 validation ROC-AUC came from conversations like its training data. Against live, adaptive attacks on a different agent model, it caught only 75%, worse than the model it started from.\nSecurity is cheap: at 100,000 conversations a month, the Haiku judge and Cedar add about $55 to a $2,111 bill (+2.6%). A dedicated Llama Guard server costs about $1,028 a month regardless of volume."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#key-learnings",
+    "href": "projects/catcher-in-ai.html#key-learnings",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "Key learnings",
+    "text": "Key learnings\n\nContext decides safety: the unit of analysis has to be the conversation, not the single call.\nAssembled datasets hide shortcuts: our first near-perfect scores came from source vocabulary, not harm. Matched pairs fixed it.\nGeneral guardrails miss business rules: models that did well on public benchmarks failed on store-specific violations until they were given the store’s policies.\nValidation scores can mislead: the near-perfect fine-tuned model was the weakest checker against live attacks, and a small general-purpose judge generalized better."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#next-steps",
+    "href": "projects/catcher-in-ai.html#next-steps",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "Next steps",
+    "text": "Next steps\n\nOwnership and permission rules in Cedar, so actions on another customer’s records are refused however the request is worded.\nMulti-turn legitimate conversations and real traffic samples, to measure false blocks on realistic sessions.\nA live validation run of the Haiku judge, to confirm the replay results.\nRetraining Llama Guard on these red-team failures, with attack goals held out for testing."
+  },
+  {
+    "objectID": "projects/catcher-in-ai.html#my-role",
+    "href": "projects/catcher-in-ai.html#my-role",
+    "title": "Catcher in AI: A Security Checkpoint for AI Agents",
+    "section": "My role",
+    "text": "My role\nFive-person team capstone for UC Berkeley MIDS DATASCI 210 (Fall 2026). I was on the machine learning team with Bonnie Yang:\n\nModernBERT: fine-tuned the ModernBERT tool-call classifier and published the weights to Hugging Face.\nGranite Guardian: built the zero-shot Granite Guardian 8B baseline across 17.8K agent traces, then made it policy-aware for conversation-level data, raising recall on store-rule violations from 33% to 97%.\nCascade: designed the ModernBERT → Granite Guardian cascade (0.961 F1 on the shared trace test set) and benchmarked it against Llama Guard.\nPresenting: gave the technical overview and live demo in the final presentation.\n\nTeam: Chris Erickson (data generation and evaluation), Tyler Kero and Bonnie Yang (modeling), Brendan Paul (system architecture), Jason Stewart (product and go-to-market)."
+  },
+  {
+    "objectID": "projects/shopping-intent.html",
+    "href": "projects/shopping-intent.html",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "",
+    "text": "At a glance: 12,330 shopping sessions · 17 behavioral features · only ~15% of sessions end in a purchase · 5 models compared · best model: a feedforward neural network with 0.717 test AUPRC and 83% recall on buyers · GitHub repo · Presentation (PDF)"
+  },
+  {
+    "objectID": "projects/shopping-intent.html#the-problem",
+    "href": "projects/shopping-intent.html#the-problem",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "The problem",
+    "text": "The problem\nAbout 70% of online shopping carts are abandoned before checkout, and missing discounts and slow customer support are two of the most common reasons. If a site could tell, during a session, which visitors are likely to buy, it could show those visitors discounts or live help at the right moment.\nWe built that prediction: given a session’s website activity (pages visited, time spent, bounce and exit rates, page value, proximity to holidays), will this session end in a purchase?"
+  },
+  {
+    "objectID": "projects/shopping-intent.html#data",
+    "href": "projects/shopping-intent.html#data",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "Data",
+    "text": "Data\nThe UCI Online Shoppers Purchasing Intention dataset: 12,330 sessions over one year, each from a different user, with 17 numeric, categorical and binary features. The data is heavily imbalanced: about 85% of sessions don’t end in a purchase. A model that always predicts “no purchase” is 85% accurate and useless, so we evaluated every model on AUPRC (area under the precision–recall curve), which focuses on how well it finds the rare buyers. We used a 60/20/20 train/validation/test split."
+  },
+  {
+    "objectID": "projects/shopping-intent.html#approach",
+    "href": "projects/shopping-intent.html#approach",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "Approach",
+    "text": "Approach\nWe compared five models, from simple and interpretable to flexible:\n\nDecision tree: depth 4, balanced class weights\nAdaBoost: 500 decision stumps\nRandom forest: 25 trees, balanced class weights\nLogistic regression: log-transformed and scaled features, with the decision threshold lowered from 0.5 to 0.4 to catch more buyers\nFeedforward neural network (FFNN): two hidden layers (64 and 32 units, ReLU), the Adam optimizer at a 0.0005 learning rate, batch size 16 and balanced class weights. Training ran up to 200 epochs, with early stopping on validation loss (patience 20) to limit overfitting."
+  },
+  {
+    "objectID": "projects/shopping-intent.html#results",
+    "href": "projects/shopping-intent.html#results",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "Results",
+    "text": "Results\n\n\n\nTest AUPRC by model. Every model is far above the ~0.15 no-skill baseline, and the neural network leads.\n\n\n\n\n\nModel\nTrain AUPRC\nValidation AUPRC\nTest AUPRC\n\n\n\n\nAdaBoost\n0.715\n0.662\n0.660\n\n\nLogistic regression\n0.699\n0.675\n0.669\n\n\nDecision tree\n0.723\n0.677\n0.670\n\n\nRandom forest\n0.785\n0.712\n0.675\n\n\nFeedforward neural network\n0.740\n0.746\n0.717\n\n\n\n\nThe neural network was the best model, with 0.717 test AUPRC. It captures non-linear interactions between features that linear and tree models missed.\nIt favors catching buyers: test recall of 0.83, so it finds 5 of every 6 purchasing sessions, at a precision of 0.51 (about half of its flagged sessions buy). For a “show this visitor a discount” use case, a missed buyer is costlier than an extra discount offered, so that trade-off is the right one.\nIt generalizes: its train and validation scores are close, so early stopping kept it from overfitting.\nSimpler models remain viable: the decision tree and random forest come within about 0.05 AUPRC and are easier to explain and run, which matters for teams with limited engineering resources.\n\n\n\n\nConfusion matrices and AUPRC for each model"
+  },
+  {
+    "objectID": "projects/shopping-intent.html#limitations-and-next-steps",
+    "href": "projects/shopping-intent.html#limitations-and-next-steps",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "Limitations and next steps",
+    "text": "Limitations and next steps\n\nThe dataset is small (12K sessions) and from a single site, and two months of data are missing, so results may not generalize to other retailers.\nThe models see session totals, not the order of page views. Sequence models like RNNs could use that order.\nNext steps: deeper architectures, more feature engineering, and tuning the decision threshold to the actual cost of a discount versus a lost sale."
+  },
+  {
+    "objectID": "projects/shopping-intent.html#my-role",
+    "href": "projects/shopping-intent.html#my-role",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "My role",
+    "text": "My role\nFour-person team project for UC Berkeley MIDS DATASCI 207 (Applied Machine Learning). I built the baseline model and the feedforward neural network, the best-performing model, including its hyperparameter tuning. I also co-led exploratory data analysis and wrote the conclusions.\nTeam: Daniel Alvarez, Tyler Kero, Gavin Lee, Sam Sinsky."
+  },
+  {
+    "objectID": "projects/shopping-intent.html#links",
+    "href": "projects/shopping-intent.html#links",
+    "title": "Money Almost Made: Predicting Online Purchase Intent",
+    "section": "Links",
+    "text": "Links\n\nGitHub repository\nPresentation (PDF)"
+  },
+  {
+    "objectID": "projects/nba-travel.html",
+    "href": "projects/nba-travel.html",
+    "title": "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis",
+    "section": "",
+    "text": "At a glance: 67,004 regular-season NBA games, 1947–2025 · geocoded every team city to compute travel distance and direction · OLS with robust standard errors · travel distance has no significant effect, but West→East trips are worth about +1 point to away teams · GitHub repo · Report (PDF)"
+  },
+  {
+    "objectID": "projects/nba-travel.html#the-question",
+    "href": "projects/nba-travel.html#the-question",
+    "title": "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis",
+    "section": "The question",
+    "text": "The question\nNBA teams cross the country, often through several time zones, on tight schedules. Coaches, trainers and bettors all assume travel wears teams down. Does the distance an away team travels actually change the game’s outcome? Earlier research (Deddens & Steenland, 1997) found limited effects. We revisited the question with seven decades of games.\nThe outcome is point differential: away score minus home score, so negative numbers mean the home team won."
+  },
+  {
+    "objectID": "projects/nba-travel.html#data-and-feature-engineering",
+    "href": "projects/nba-travel.html#data-and-feature-engineering",
+    "title": "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis",
+    "section": "Data and feature engineering",
+    "text": "Data and feature engineering\n\nSource: Kaggle’s NBA box scores dataset, 72,278 games from 1947–2025.\nCleaning: kept regular-season games only, dropped 71 games with indeterminate cities (like the historic Tri-Cities team), and removed anomalies: trips over 3,500 miles and attendance over 100,000.\nGeocoding: looked up the latitude and longitude of every team city with OpenStreetMap, then computed the geodesic distance for each away trip.\nTravel direction: labeled each game West → East coast, East → West coast or neither, to separate time-zone effects from raw distance.\nHonest split: 30% of games (20,101) were used for exploratory analysis and 70% (46,903) were held out for modeling, so the models weren’t shaped by patterns spotted in the same data.\n\n\n\n\nExploratory analysis: point differential against distance, year, attendance and travel direction"
+  },
+  {
+    "objectID": "projects/nba-travel.html#approach",
+    "href": "projects/nba-travel.html#approach",
+    "title": "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis",
+    "section": "Approach",
+    "text": "Approach\nFour nested OLS models, each adding a variable: distance → + travel direction → + attendance → + year. All use heteroskedasticity-robust (HC1) standard errors, since the spread of point differentials changes with year and attendance."
+  },
+  {
+    "objectID": "projects/nba-travel.html#results",
+    "href": "projects/nba-travel.html#results",
+    "title": "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis",
+    "section": "Results",
+    "text": "Results\n\n\n\nEffect sizes from the full model, translated into points\n\n\n\nDistance doesn’t matter. Even a 3,000-mile trip is associated with only about −0.6 points, and the effect isn’t statistically significant.\nDirection does. Away teams traveling West → East do about +1 point better (0.96, p &lt; 0.01) than teams with no coast-to-coast trip. One possible explanation is circadian: a West Coast team playing an evening game in the East is playing at an earlier point in its body clock, closer to peak performance time. East → West trips have no significant effect.\nCrowds matter a little. Each additional 10,000 fans is associated with about 2 more points of home advantage.\nHome-court advantage has shrunk. Point differential rises 0.069 points per year (about 0.7 per decade), so away teams are slowly closing the gap.\nMost of the game is unexplained. The adjusted R² is 0.005. Travel and crowd factors are real but tiny next to team quality."
+  },
+  {
+    "objectID": "projects/nba-travel.html#limitations",
+    "href": "projects/nba-travel.html#limitations",
+    "title": "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis",
+    "section": "Limitations",
+    "text": "Limitations\n\nDescriptive, not causal. Games aren’t independent: team quality, injuries and opponent strength carry across games, so the coefficients are average associations.\nDistance isn’t fatigue. The data has no rest days, back-to-backs or flight conditions, which likely matter more than miles.\nThe league changed. Over 70 years, travel got easier, rosters became more mobile and scoring rose, which may mask non-linear patterns."
+  },
+  {
+    "objectID": "projects/nba-travel.html#team",
+    "href": "projects/nba-travel.html#team",
+    "title": "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis",
+    "section": "Team",
+    "text": "Team\nFour-person team project for UC Berkeley MIDS DATASCI 203 (Statistics for Data Science), written in R and Quarto with tidyverse, sandwich, stargazer, tidygeocoder and geosphere.\nTeam: Afrah Boateng, Mackenzie Henderson, Olivia Jackson Lambert, Tyler Kero."
+  },
+  {
+    "objectID": "about.html",
+    "href": "about.html",
+    "title": "About",
+    "section": "",
+    "text": "I’m Tyler Kero, a data scientist based in the San Francisco Bay Area. I like problems where the modeling and the engineering both matter: building leakage-safe features, picking the right metric for an imbalanced problem, and making sure the result can actually be deployed and trusted."
+  },
+  {
+    "objectID": "about.html#experience",
+    "href": "about.html#experience",
+    "title": "About",
+    "section": "Experience",
+    "text": "Experience\nBusiness Intelligence Analyst, Lumen Technologies (July 2026–present) Previously Data Analyst, where I built savings and forecasting models. Today I build KPI tracking and executive dashboards, using SQL, Python, BigQuery, GCP and Power BI."
+  },
+  {
+    "objectID": "about.html#education",
+    "href": "about.html#education",
+    "title": "About",
+    "section": "Education",
+    "text": "Education\nUC Berkeley, Master of Information and Data Science (MIDS), December 2026 4.0 GPA. Capstone: Catcher in AI, a security checkpoint for AI agents. Coursework includes Machine Learning at Scale, Computer Vision, Applied Machine Learning, Statistics for Data Science, Machine Learning Systems Engineering, and Privacy Engineering.\nBabson College, B.S. in Business Analytics & Technology Entrepreneurship, May 2024 Summa Cum Laude."
+  },
+  {
+    "objectID": "about.html#skills",
+    "href": "about.html#skills",
+    "title": "About",
+    "section": "Skills",
+    "text": "Skills\n\nLanguages: Python, SQL, R\nMachine learning: scikit-learn, PySpark MLlib, TensorFlow/Keras, PyTorch, Hugging Face Transformers (ModernBERT, Granite Guardian, Llama Guard)\nGenerative AI and safety: LLM-as-judge evaluation, guardrails for AI agents, red-teaming (promptfoo), AWS Bedrock and AgentCore\nData and cloud: Databricks, BigQuery, GCP, AWS (EKS, ECR, Bedrock, SageMaker)\nML engineering: FastAPI, Docker, Kubernetes, Redis, Istio, Poetry, pytest, k6, Grafana\nAnalytics and privacy: Power BI, statistical inference and regression, k-anonymity and re-identification risk"
+  },
+  {
+    "objectID": "about.html#contact",
+    "href": "about.html#contact",
+    "title": "About",
+    "section": "Contact",
+    "text": "Contact\n LinkedIn  GitHub"
+  }
+]

@@ -1,0 +1,40 @@
+project:
+  type: website
+  output-dir: docs
+  resources:
+    - "notebooks/*.html"
+    - "files/*"
+
+website:
+  title: "Tyler Kero"
+  site-url: "https://tyler-kero.github.io"
+  description: "Data science and machine learning portfolio of Tyler Kero, UC Berkeley MIDS."
+  favicon: images/tk-favicon.png
+  open-graph: true
+  navbar:
+    left:
+      - href: index.qmd
+        text: Home
+      - href: projects.qmd
+        text: Projects
+      - href: about.qmd
+        text: About
+    right:
+      - icon: linkedin
+        href: https://www.linkedin.com/in/tyler-kero
+        aria-label: LinkedIn
+      - icon: github
+        href: https://github.com/tyler-kero
+        aria-label: GitHub
+  page-footer:
+    center: "© 2026 Tyler Kero · Built with [Quarto](https://quarto.org)"
+
+format:
+  html:
+    theme:
+      light: cosmo
+      dark: darkly
+    css: styles.css
+    toc: false
+    smooth-scroll: true
+    link-external-newwindow: true

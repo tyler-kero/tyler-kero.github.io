@@ -1,0 +1,36 @@
+---
+title: "About"
+---
+
+::: {.about-intro}
+![](images/tk-profile.jpg){.profile-photo-sm fig-alt="Tyler Kero"}
+
+I'm Tyler Kero, a data scientist based in the San Francisco Bay Area. I like problems where the modeling and the engineering both matter: building leakage-safe features, picking the right metric for an imbalanced problem, and making sure the result can actually be deployed and trusted.
+:::
+
+## Experience
+
+**Business Intelligence Analyst, Lumen Technologies** (July 2026–present)<br>
+Previously Data Analyst, where I built savings and forecasting models. Today I build KPI tracking and executive dashboards, using SQL, Python, BigQuery, GCP and Power BI.
+
+## Education
+
+**UC Berkeley, Master of Information and Data Science (MIDS)**, December 2026<br>
+4.0 GPA. Capstone: [Catcher in AI](projects/catcher-in-ai.qmd), a security checkpoint for AI agents. Coursework includes Machine Learning at Scale, Computer Vision, Applied Machine Learning, Statistics for Data Science, Machine Learning Systems Engineering, and Privacy Engineering.
+
+**Babson College, B.S. in Business Analytics & Technology Entrepreneurship**, May 2024<br>
+Summa Cum Laude.
+
+## Skills
+
+- **Languages:** Python, SQL, R
+- **Machine learning:** scikit-learn, PySpark MLlib, TensorFlow/Keras, PyTorch, Hugging Face Transformers (ModernBERT, Granite Guardian, Llama Guard)
+- **Generative AI and safety:** LLM-as-judge evaluation, guardrails for AI agents, red-teaming (promptfoo), AWS Bedrock and AgentCore
+- **Data and cloud:** Databricks, BigQuery, GCP, AWS (EKS, ECR, Bedrock, SageMaker)
+- **ML engineering:** FastAPI, Docker, Kubernetes, Redis, Istio, Poetry, pytest, k6, Grafana
+- **Analytics and privacy:** Power BI, statistical inference and regression, k-anonymity and re-identification risk
+
+## Contact
+
+[<i class="bi bi-linkedin"></i> LinkedIn](https://www.linkedin.com/in/tyler-kero){.btn .btn-primary}
+[<i class="bi bi-github"></i> GitHub](https://github.com/tyler-kero){.btn .btn-outline-primary}

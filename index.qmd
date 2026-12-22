@@ -1,0 +1,65 @@
+---
+pagetitle: "Tyler Kero · Data Science & Machine Learning"
+page-layout: full
+listing:
+  id: recent
+  contents: projects
+  type: grid
+  sort: "date desc"
+  max-items: 6
+  image-height: 190px
+  fields: [image, title, description, categories]
+  grid-columns: 3
+---
+
+::: {.hero}
+
+::: {.hero-photo}
+![](images/tk-profile.jpg){.profile-photo fig-alt="Tyler Kero"}
+:::
+
+::: {.hero-text}
+[Data science · Machine learning · UC Berkeley MIDS]{.eyebrow}
+
+```{=html}
+<h1 class="hero-name">Tyler Kero</h1>
+```
+
+I'm a data scientist and recent graduate of UC Berkeley's **Master of Information and Data Science (MIDS)** program, with hands-on work across machine learning, deep learning, generative AI and ML engineering. I work as a **Business Intelligence Analyst at Lumen Technologies**, where I've built savings and forecasting models, KPI tracking and executive dashboards.
+
+My projects span machine learning at scale, AI safety, computer vision, deep learning, statistical inference, privacy engineering and ML systems engineering.
+
+::: {.hero-buttons}
+[<i class="bi bi-linkedin"></i> LinkedIn](https://www.linkedin.com/in/tyler-kero){.btn .btn-primary}
+[<i class="bi bi-github"></i> GitHub](https://github.com/tyler-kero){.btn .btn-outline-primary}
+[<i class="bi bi-grid-3x3-gap"></i> All projects](projects.qmd){.btn .btn-outline-primary}
+<!-- RESUME BUTTON (hidden until your resume is ready)
+[<i class="bi bi-file-earmark-person"></i> Resume](files/Tyler-Kero-Resume.pdf){.btn .btn-outline-primary}
+-->
+:::
+:::
+
+:::
+
+::: {.featured}
+
+::: {.featured-media}
+[![](images/catcher-demo-poster.jpg){fig-alt="Catcher in AI demo"}](projects/catcher-in-ai.qmd)
+:::
+
+::: {.featured-text}
+[Featured · MIDS capstone]{.eyebrow}
+
+## [Catcher in AI](projects/catcher-in-ai.qmd)
+
+A security checkpoint for AI agents that reads the **whole conversation** before the agent is allowed to act. Against 269 multi-turn attacks that got past the agent's own safeguards, it **stopped 268**, while letting 92% of legitimate shoppers through, for about 2.6% added cost. I built the ModernBERT and Granite Guardian detection models.
+
+[Read the case study and watch the demo →](projects/catcher-in-ai.qmd){.btn .btn-primary .btn-sm}
+:::
+
+:::
+
+## Recent projects {.section-title}
+
+::: {#recent}
+:::

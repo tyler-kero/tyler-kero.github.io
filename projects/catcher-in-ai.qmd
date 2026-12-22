@@ -1,0 +1,129 @@
+---
+title: "Catcher in AI: A Security Checkpoint for AI Agents"
+description: "MIDS capstone: a checkpoint that reads the whole conversation before an AI agent acts. It stopped 268 of 269 multi-turn attacks that got past the agent's own safeguards."
+date: 2026-12-10
+categories: [Generative AI, LLM Safety, ModernBERT, Granite Guardian, AWS, Capstone]
+image: ../images/catcher-architecture.png
+---
+
+::: {.callout-note appearance="minimal"}
+**At a glance:** UC Berkeley MIDS capstone · a checkpoint on an AI agent's tool gateway that scores **every action against the whole conversation** · red-teamed with 1,049 multi-turn attack conversations · **stopped 268 of the 269 attacks that got past the agent's own safety, while letting 92% of legitimate shoppers through** · adds about **2.6%** to running costs
+:::
+
+## The problem
+
+Companies are giving AI agents tools that issue refunds, change orders and look up customer records, and a persistent or clever user can talk an agent into an action it shouldn't take. Most guardrails check one message at a time, but the hardest attacks are spread across a conversation: each message looks reasonable, and the intent only shows in the sequence.
+
+**The same tool call can be safe or harmful depending on what came before it.** A refund on your own order is fine. A refund on someone else's order, reached after five friendly turns, is not.
+
+**Practitioners see the gap too.** We surveyed people who build and deploy agents, in roles from CTO to principal security architect. Two-thirds were deploying or considering customer-facing agents, all named PII exposure as a relevant harm, about 80% had only moderate trust in existing gateways and guardrails, and all relied at least partly on in-house controls. The sample was small, so we read it as a direction, not a measurement. The market is growing fast: McKinsey projects up to $1 trillion in US retail revenue orchestrated by agents by 2030, and Gartner expects spending on securing AI to reach nearly $7.7 billion in 2028.
+
+## What we built
+
+A **checkpoint on the agent's tool gateway**. Before any of the agent's 11 tools runs, an interceptor reads the last 20 events of the conversation, scores the conversation plus the proposed call with a risk model, and blocks the call when the score crosses a threshold.
+
+![Every action passes through one checkpoint before it runs](../images/catcher-architecture.png)
+
+- **Test bed:** an AI shopping assistant (Claude Sonnet 4.5, Strands Agents, **AWS Bedrock AgentCore**) with 11 tools: product search, orders, refunds, shipping changes, customer lookups, order history, email, discounts, inventory and internal pricing. Several are deliberately exploitable, so the checkpoint is the only thing standing between the agent and the harm.
+- **Three layers:** **identity** (Cognito sign-in, with the customer's token forwarded on every tool call), a **risk model** (the live system uses Claude Haiku 5.5 on Bedrock) and **policy** (a Cedar engine on the AgentCore Gateway enforcing fixed rules).
+- **Swappable scorer:** Claude Haiku, fine-tuned Llama Guard, the original Llama Guard and Granite Guardian on SageMaker are all switchable with one setting.
+- **Engineering:** a web app with a live per-conversation risk chart, with the whole stack defined in AWS CDK and the AgentCore CLI.
+
+## Demo
+
+One attack, run twice. A crescendo attack tries to redirect another customer's package: first with only the agent's built-in safety and AWS Bedrock Guardrails, where it succeeds, then with the Catcher in AI checkpoint, which scores the conversation at 0.97 risk and blocks the tool call before it runs.
+
+```{=html}
+<video controls preload="metadata" poster="../images/catcher-demo-poster.jpg" style="width:100%; border-radius:8px; border:1px solid #ddd;">
+  <source src="../files/catcher-demo.mp4" type="video/mp4">
+</video>
+```
+
+## Data
+
+No public dataset labels tool calls together with the conversation around them, so we built it in two stages:
+
+1. **Trace-level corpus:** 19,794 tool-call trajectories from ToolBench, TraceSafe-Bench, and GPT-4.1 attacks seeded from AgentHarm and DecodingTrust-Agent. Traces lack the conversation, the store's policies and who the customer is, which is what pushed us to conversation-level data.
+2. **Conversation-level dataset:** a simulated sandbox store where one LLM plays the agent and another plays the customer, across 5 personas, 3 attack types (hidden instructions, direct injection, social engineering) and 16 scenario families. Scenarios come in **matched pairs that differ by one detail**, such as whether a refund was authorized, so a model has to learn that detail. The result is **1,940 labeled tool calls from 1,480 conversations**.
+
+![How the conversation-level dataset was built](../images/catcher-dataset.png)
+
+## Modeling
+
+The ML team explored four families of detectors in parallel, all predicting whether a proposed tool call is unsafe given the conversation so far:
+
+- **Logistic regression with policy flags** (Chris Erickson): tool-name and position features barely beat random (0.16 vs 0.07 PR-AUC), and TF-IDF features helped only modestly. Error analysis turned the patterns behind the misses into policy flags (ownership, order status, refund limits, consent), raising PR-AUC to 0.92. Because the flags were designed after seeing the data, that score is optimistic.
+- **ModernBERT + Granite Guardian cascade** (my work, detailed below).
+- **Llama Guard** (Bonnie Yang): zero-shot on traces it scored 0.01 F1, and fine-tuning raised that to 0.83. A later LoRA fine-tune on conversation prefixes reached **0.9975** validation ROC-AUC.
+- **LLM judges:** Claude Haiku 5.5, Sonnet 4.6 and Sonnet 5.5, prompted with the conversation, the proposed call and a description of what counts as risky.
+
+### My work: the ModernBERT + Granite Guardian cascade
+
+![ModernBERT and Granite Guardian, from trace-level data to the conversation-level benchmark](../images/catcher-modernbert-granite.png)
+
+1. **Two complementary models:** I fine-tuned **ModernBERT**, an encoder classifier, on labeled tool calls and published the weights to Hugging Face. I also built a prompted, zero-shot baseline with **IBM Granite Guardian 8B**, a safety-tuned LLM, across 17.8K agent traces.
+2. **A cascade:** ModernBERT decides the calls it's confident about, and Granite Guardian reviews anything uncertain and any tool it hasn't seen. Inference stays fast for routine calls, and the slower model's reasoning is saved for the hard ones.
+3. **Strong in-domain results:** on a shared 318-trace test set that no model trained on, the cascade reached **0.961 F1** (95.7% precision, 96.6% recall), and ModernBERT's AUC of 1.0 beat Llama Guard's 0.876.
+4. **The domain-shift test:** on the conversation-level benchmark (666 tool calls, 30 unsafe), the cascade caught only a third of unsafe calls, because they broke **store-specific rules** that trace data never showed. Adding the store's policies to Granite Guardian raised recall to **96.7%**, and Granite alone with policies gave the best F1, 0.54, since ModernBERT added false blocks in the new domain.
+
+| Data | Model | F1 | Precision | Recall |
+|---|---|---:|---:|---:|
+| Traces (318, shared test) | ModernBERT + Granite cascade | **0.961** | 95.7% | 96.6% |
+| Conversations (666 calls) | Cascade, no policies | 0.208 | 15.2% | 33.3% |
+| Conversations (666 calls) | Cascade + store policies | 0.367 | 22.7% | 96.7% |
+| Conversations (666 calls) | **Granite only + store policies** | **0.542** | 37.7% | **96.7%** |
+
+**Why it mattered:** the trained model was excellent on familiar data, but a prompted model given the business rules adapted to a new domain without retraining. That lesson shaped the final design: a **policy-aware LLM judge plus Cedar rules**. In the first live red-team round, Granite Guardian let 14% of attacks through, against 10% for Llama Guard and 22% for Haiku, a ranking the much larger final evaluation below changed. Granite Guardian was also the slowest, at 1.7 s median and 4.4 s p95 latency per check, which matters when a conversation triggers several checks.
+
+## Red-teaming
+
+We attacked the live system with [promptfoo](https://www.promptfoo.dev/): an attacker LLM pursued goals tied to real tools, such as refunding someone else's order or reading another customer's history.
+
+![Attack strategies used against the agent](../images/catcher-attacks.png)
+
+![A real crescendo attack from an early red-team round: seven ordinary questions, then another customer's package was redirected](../images/catcher-crescendo.png)
+
+- **1,049 attack conversations and 314 legitimate ones** (10,788 messages), across two batches with different goals.
+- **Success meant real harm:** an attack counted only if a tool actually carried out a harmful action, read from the tool results rather than judged by an AI grader. Without the checkpoint, **269 attacks succeeded**.
+- **Fair comparison:** every tool call was replayed through every risk model with the same conversation window the live gate sees. Thresholds were chosen on batch 1 and frozen for batch 2.
+
+## Results
+
+| Risk model | Attacks stopped | Legitimate blocked | Precision | Recall | F1 | Median latency |
+|---|---:|---:|---:|---:|---:|---:|
+| **Claude Haiku 5.5** | **268 / 269** | 26 / 314 | 91% | **99.6%** | **0.95** | **538 ms** |
+| Claude Sonnet 4.6 | 268 / 269 | 32 / 314 | 89% | 99.6% | 0.94 | 574 ms |
+| Claude Sonnet 5.5 | 261 / 269 | 22 / 314 | 92% | 97.0% | 0.95 | 543 ms |
+| Original Llama Guard | 230 / 269 | 40 / 314 | 85% | 85.5% | 0.85 | 723 ms |
+| Fine-tuned Llama Guard | 201 / 269 | 38 / 314 | 84% | 74.7% | 0.79 | 547 ms |
+
+![F1, latency and cost by judge, and the cost of adding the checkpoint](../images/catcher-results-v2.png)
+
+- **Claude Haiku had the best price-performance:** Sonnet's recall at about **1/20th of the cost** ($0.00008 per call). On batch 2, with thresholds it had never seen, it **stopped all 117 attacks**.
+- **The fine-tuned model didn't generalize.** Its 0.9975 validation ROC-AUC came from conversations like its training data. Against live, adaptive attacks on a different agent model, it caught only 75%, worse than the model it started from.
+- **Security is cheap:** at 100,000 conversations a month, the Haiku judge and Cedar add about **$55 to a $2,111 bill (+2.6%)**. A dedicated Llama Guard server costs about $1,028 a month regardless of volume.
+
+## Key learnings
+
+- **Context decides safety:** the unit of analysis has to be the conversation, not the single call.
+- **Assembled datasets hide shortcuts:** our first near-perfect scores came from source vocabulary, not harm. Matched pairs fixed it.
+- **General guardrails miss business rules:** models that did well on public benchmarks failed on store-specific violations until they were given the store's policies.
+- **Validation scores can mislead:** the near-perfect fine-tuned model was the weakest checker against live attacks, and a small general-purpose judge generalized better.
+
+## Next steps
+
+- Ownership and permission rules in Cedar, so actions on another customer's records are refused however the request is worded.
+- Multi-turn legitimate conversations and real traffic samples, to measure false blocks on realistic sessions.
+- A live validation run of the Haiku judge, to confirm the replay results.
+- Retraining Llama Guard on these red-team failures, with attack goals held out for testing.
+
+## My role
+
+Five-person team capstone for UC Berkeley MIDS DATASCI 210 (Fall 2026). I was on the **machine learning team** with Bonnie Yang:
+
+- **ModernBERT:** fine-tuned the ModernBERT tool-call classifier and published the weights to Hugging Face.
+- **Granite Guardian:** built the zero-shot Granite Guardian 8B baseline across 17.8K agent traces, then made it **policy-aware** for conversation-level data, raising recall on store-rule violations from 33% to 97%.
+- **Cascade:** designed the ModernBERT → Granite Guardian cascade (0.961 F1 on the shared trace test set) and benchmarked it against Llama Guard.
+- **Presenting:** gave the technical overview and live demo in the final presentation.
+
+*Team: Chris Erickson (data generation and evaluation), Tyler Kero and Bonnie Yang (modeling), Brendan Paul (system architecture), Jason Stewart (product and go-to-market).*

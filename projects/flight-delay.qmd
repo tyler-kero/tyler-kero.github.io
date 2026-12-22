@@ -1,0 +1,74 @@
+---
+title: "Predicting U.S. Flight Delays at Scale"
+description: "A Spark ML pipeline on Databricks that predicts long departure delays two hours ahead across 31 million flights."
+date: 2026-12-12
+categories: [PySpark, Databricks, Machine Learning, Feature Engineering]
+image: ../images/flight-delay-pipeline.png
+---
+
+::: {.callout-note appearance="minimal"}
+**At a glance:** 31.2M flights (2015–2019) · 4-class delay prediction, 2 hours before departure · class-weighted random forest · **macro F2 0.420 on a 2019 blind test, up from 0.279** · catches 64% of 60+ minute delays while cutting false alerts from 35.6% to 13.7%
+:::
+
+## The problem
+
+Airline operations teams need early warning of long departure delays so they can rebook passengers and reassign crews before a delay cascades. For every U.S. domestic flight, we predicted which delay class it would fall into (on time, 15–59, 60–119 or 120+ minutes), using only information available **two hours before scheduled departure**.
+
+The main metric was **macro F2**: it weights recall over precision, because a missed long delay costs more than a false alert, and it counts all four classes equally, so the model can't win by always predicting "on time" (which is right 81% of the time).
+
+## Data
+
+The course OTPW dataset joins U.S. Department of Transportation on-time records with hourly NOAA weather: **31.2 million operated flights from 2015–2019**. We developed on 2015–2018 with expanding-window cross-validation and held out 2019 as a single blind test, scored once after every modeling choice was fixed.
+
+## Approach
+
+![End-to-end pipeline](../images/flight-delay-pipeline.png)
+
+**Hypothesis:** delays build up over time and spread through the flight network, so features that describe the system's recent state should let a nonlinear model catch more long delays with fewer false alerts than a linear baseline.
+
+- **Feature engineering (55 features in 7 families):** aircraft rotation (how late the inbound plane's previous leg left, turnaround buffer), rolling delay rates at the origin airport and carrier, monthly route-network PageRank, and engineered weather flags.
+- **Leakage control:** another flight's outcome counts only if it was known (actual departure + 15 min) strictly before this flight's two-hour cutoff, and weather after the cutoff is masked. Each feature family passed an automated cutoff audit.
+- **Models:** class-weighted logistic regression, a class-weighted random forest and a Spark MLP, all compared on the same folds. Hyperparameters were screened on 5% samples, then confirmed on the full folds.
+- **Scale:** 107 model fits and 4.4 hours of fit time on a 4-worker Databricks cluster. The final forest trained on 23.9M rows in 33 minutes, and fit time grew roughly linearly with data size.
+
+## Results
+
+![Cross-validation vs 2019 blind test](../images/flight-delay-cv-vs-2019.png)
+
+| Model (2019 blind test) | Macro F2 | 60+ recall | 60+ precision | False-alert rate | 60+ AUC |
+|---|---:|---:|---:|---:|---:|
+| Majority class | 0.239 | 0.000 | — | 0.000 | 0.500 |
+| Phase 2 pipeline (weighted LR) | 0.279 | 0.583 | 0.105 | 0.356 | 0.667 |
+| Weighted LR, final features | 0.348 | 0.641 | 0.172 | 0.223 | 0.786 |
+| MLP [32, 16] | 0.339 | 0.639 | 0.172 | 0.222 | 0.786 |
+| **Weighted random forest (final)** | **0.420** | **0.641** | **0.252** | **0.137** | **0.838** |
+
+- The tuned random forest improved macro F2 by **51%** over the Phase 2 pipeline. About half of the gain came from the new features and half from the model.
+- All three trained models catch about 64% of long delays, but the forest does it with **far fewer false alarms** (13.7% vs about 22%).
+- The 2019 score matched cross-validation (0.425 → 0.420), so the model **generalizes to a year it never saw**.
+
+## What drives the predictions
+
+![SHAP feature importance](../images/flight-delay-shap.png)
+
+SHAP analysis shows that **delays travel with the aircraft**. The two strongest features describe the plane's previous leg, and recent congestion at the origin airport is a close second. Engineered features carry **84% of the model's importance**.
+
+## Limitations and next steps
+
+- About one in five long delays shows no warning sign at the two-hour cutoff. The cause (a mechanical issue or a sudden ground stop, for example) appears later.
+- The scores rank risk well (AUC 0.838) but aren't calibrated probabilities. Next steps are calibrating them and setting the alert threshold from the real costs of missed delays versus false alerts.
+
+## My role
+
+I was the technical lead for Phase 3, the final phase of this four-person project for UC Berkeley MIDS DATASCI 261 (Machine Learning at Scale), and built most of it myself. I designed the pipeline end to end and implemented its core:
+
+- **Leakage-safe feature engineering** on 31 million flights, with an automated check that every feature uses only information available two hours before departure
+- **Chronological cross-validation** on 2015–2018 and a single **blind test on 2019**
+- **Model development and tuning** across weighted logistic regression, random forests and a PySpark neural network (MLP): 17 experiments, 107 model fits
+- **The final model**, a tuned class-weighted random forest selected through cross-validation and confirmed on the 2019 blind test
+- **The final report**, including the leakage audit, experiment log, gap analysis and scalability analysis
+
+*Team: Tyler Kero (lead), Jacob Hutter, Ayush Narayan, Marvin Pepito.*
+## Full report
+
+[View the complete Databricks notebook →](../notebooks/flight-delay.html)

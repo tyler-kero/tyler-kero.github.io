@@ -1,0 +1,63 @@
+---
+title: "Driving-Scene Classification on BDD100K"
+description: "Classifying dashcam frames into six driving scenes by combining handcrafted vision features with ResNet50 and ViT-B/16 embeddings."
+date: 2026-12-10
+categories: [Computer Vision, scikit-learn, PyTorch, Feature Engineering]
+image: ../images/bdd100k-features.jpg
+---
+
+::: {.callout-note appearance="minimal"}
+**At a glance:** 100K dashcam frames · 6 scene classes with severe imbalance (gas stations are 0.03% of test) · 14 feature families · **0.480 test macro F1 and 0.665 balanced accuracy** on 19,902 held-out images · [GitHub repo](https://github.com/tyler-kero/bdd100k-scene-classification) · [Full report (PDF)](../files/BDD100K_Final_Report.pdf)
+:::
+
+## The problem
+
+Beyond detecting individual cars and pedestrians, an autonomous vehicle benefits from knowing what *kind* of environment it's in, because the scene sets expectations for road structure, traffic and pedestrians. From a single dashcam frame, we predicted which of six scenes it shows: **city street, highway, residential, parking lot, tunnel or gas station**.
+
+The hard part is **class imbalance**. City streets make up 62% of the test set, but there are only 108 parking-lot images, 49 tunnel images and 6 gas-station images. A model that always guesses "city street" scores 62% accuracy while failing every other class, so we evaluated with **macro F1** and **balanced accuracy**, which weight all six classes equally.
+
+## Approach
+
+![Original frames (top), HOG (middle) and LBP texture (bottom) for each scene class](../images/bdd100k-features.jpg)
+
+- **Data:** the official BDD100K splits. We rebalanced the training set to 11,666 images per class with augmented crops, and left validation and test at their natural distribution, so evaluation reflects real-world conditions.
+- **Feature engineering:** 14 feature families. The 12 handcrafted ones capture color, texture (LBP, GLCM), edges and line structure (HOG, Sobel, Hough) and a 3 × 3 spatial-layout grid. Frozen **ResNet50** and **ViT-B/16** embeddings add higher-level representations.
+- **Feature selection:** greedy backward elimination by validation macro F1 removed HOG and region-wise HSV, cutting handcrafted dimensions by **81%** (5,132 → 956) while *raising* validation macro F1 from 0.282 to 0.346.
+- **Modeling:** multinomial logistic regression tuned with randomized search, comparing handcrafted features alone (Set A) against handcrafted plus pretrained embeddings (Set B). The scaler was fit on training data only, and the test set was scored once.
+
+## Results
+
+| Model | Test macro F1 | Test accuracy | Test balanced accuracy |
+|---|---:|---:|---:|
+| Set A: handcrafted only (956 dims) | 0.332 | 0.572 | 0.483 |
+| Pretrained only (ResNet50 + ViT) | 0.456 | 0.645 | 0.655 |
+| **Set B: handcrafted + pretrained (3,772 dims)** | **0.480** | **0.642** | **0.665** |
+
+![Per-class precision, recall and F1 on the test set](../images/bdd100k-per-class.png)
+
+- **Pretrained embeddings were the biggest lever:** +0.148 macro F1, and gas-station recall went from 0 to 0.67.
+- **Handcrafted features still earned their place:** on top of the embeddings, they raised tunnel F1 from 0.44 to 0.50 and parking-lot F1 from 0.15 to 0.22.
+- **The model generalized:** test macro F1 (0.480) matched validation (0.465), so choosing Set B on validation didn't overfit.
+
+## Accuracy vs. cost
+
+![Per-feature extraction cost and the accuracy–cost trade-off](../images/bdd100k-cost.png)
+
+Feature extraction dominates the compute budget, at about 4 hours for 100K images. The most expensive feature turned out to be handcrafted, not neural: multi-scale LBP costs 57.9 ms per image, about 8× ResNet50. Adding both pretrained embeddings cost only **19% more** extraction time for a **44% gain** in macro F1.
+
+## Limitations and next steps
+
+- Rare-class metrics are noisy: with just 6 gas-station test images, one prediction moves recall by 17 points.
+- The balanced training prior makes the model over-predict rare classes (high recall, low precision). Rescaling probabilities to the true class priors would recover precision without retraining.
+- Grouping cross-validation folds by source image would stop near-duplicate augmented crops from inflating CV scores.
+
+## My role
+
+Five-person team project for UC Berkeley MIDS DATASCI 281 (Computer Vision). I built and ran the final end-to-end notebook: data loading, feature extraction, model training and hyperparameter tuning, and every final result and chart. I also designed and ran the leave-one-out ablation that drove feature selection, and built the global and regional HSV/RGB color features.
+
+*Team: Chase Mayer, Tyler Kero, David Griffin, Ethan Chen, Xin Sun.*
+
+## Links
+
+- [GitHub repository](https://github.com/tyler-kero/bdd100k-scene-classification)
+- [Full report (PDF)](../files/BDD100K_Final_Report.pdf)

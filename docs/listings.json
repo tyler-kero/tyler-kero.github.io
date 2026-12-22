@@ -1,0 +1,26 @@
+[
+  {
+    "listing": "/projects.html",
+    "items": [
+      "/projects/sentiment-api.html",
+      "/projects/flight-delay.html",
+      "/projects/catcher-in-ai.html",
+      "/projects/bdd100k-scene.html",
+      "/projects/shopping-intent.html",
+      "/projects/singled-out.html",
+      "/projects/nba-travel.html"
+    ]
+  },
+  {
+    "listing": "/index.html",
+    "items": [
+      "/projects/sentiment-api.html",
+      "/projects/flight-delay.html",
+      "/projects/catcher-in-ai.html",
+      "/projects/bdd100k-scene.html",
+      "/projects/shopping-intent.html",
+      "/projects/singled-out.html",
+      "/projects/nba-travel.html"
+    ]
+  }
+]

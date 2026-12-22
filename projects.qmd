@@ -1,0 +1,14 @@
+---
+title: "Projects"
+subtitle: "Machine learning, AI safety, ML engineering and statistics: each with its write-up, results and code."
+page-layout: full
+listing:
+  contents: projects
+  type: grid
+  sort: "date desc"
+  image-height: 190px
+  grid-columns: 3
+  sort-ui: false
+  filter-ui: true
+  fields: [image, title, description, categories]
+---

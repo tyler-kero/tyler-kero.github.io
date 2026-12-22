@@ -1,0 +1,79 @@
+---
+title: "Production ML API: Sentiment Analysis on Kubernetes"
+description: "A DistilBERT sentiment API with FastAPI, Redis caching and autoscaling on AWS EKS, load-tested at ~72 requests/sec with a 99.97% success rate."
+date: 2026-12-15
+categories: [MLOps, FastAPI, Kubernetes, AWS, Docker]
+image: ../images/w255-architecture.png
+---
+
+::: {.callout-note appearance="minimal"}
+**At a glance:** FastAPI service serving a DistilBERT sentiment model · Docker, Kubernetes (Kustomize), Istio and Redis on AWS EKS · autoscales from 1 to 40 pods · **71.9 requests/sec (7× target), 99.97% success and a 95.9% cache hit rate** over a 10-minute load test · [GitHub repo](https://github.com/tyler-kero/sentiment-analysis-api-eks)
+:::
+
+## The problem
+
+A trained model is only useful once something can call it reliably under load. This project takes a pretrained transformer and turns it into a production-style service: an HTTP API that batches predictions, caches repeated requests, scales automatically with traffic, and shares cluster infrastructure with another ML service.
+
+## What it does
+
+`POST /project/bulk-predict` accepts a list of texts and returns a POSITIVE/NEGATIVE label with a confidence score for each:
+
+```bash
+curl -X POST "https://tyler-kero.mids255.com/project/bulk-predict" \
+  -H "Content-Type: application/json" \
+  -d '{"text": ["I love you!", "I hate you!"]}'
+```
+
+```json
+{"predictions": [
+  [{"label": "POSITIVE", "score": 0.995}, {"label": "NEGATIVE", "score": 0.005}],
+  [{"label": "NEGATIVE", "score": 0.800}, {"label": "POSITIVE", "score": 0.200}]
+]}
+```
+
+The service also has `/project/health` and auto-generated Swagger docs at `/project/docs`.
+
+## Architecture
+
+![Both APIs run on one EKS cluster behind a shared Istio gateway and Redis cache](../images/w255-architecture.png)
+
+- **Model serving:** FastAPI serves a DistilBERT model fine-tuned on SST-2. The model is **baked into the Docker image at build time** rather than downloaded from Hugging Face at startup, so new pods come up fast when traffic spikes.
+- **Caching:** Redis caches predictions. It's shared with a second service (a housing-price regression API) and kept separate by cache-key prefixes.
+- **Routing:** one Istio VirtualService routes `/project` and `/lab` traffic to separate Deployments.
+- **Autoscaling:** each service has its own HorizontalPodAutoscaler (1 to 40 replicas at a 50% CPU target).
+- **Environments:** Kustomize `base/` manifests with `dev` overlays for local LoadBalancer testing and `prod` overlays for EKS, ECR images, autoscalers and Istio routing.
+- **Release:** one script builds the image, tags it with the git commit hash, pushes it to AWS ECR and updates the prod manifest, so every deployment traces back to a commit.
+- **Testing:** pytest suite run with Poetry against a local Redis container.
+
+## Load test results
+
+A 10-minute sustained [k6](https://k6.io/) test against `/bulk-predict`: a ramp to 10 virtual users over 30 seconds, a 7-minute hold and a 3-minute ramp-down. 95% of requests reused a fixed set of inputs to exercise the cache, and the other 5% were drawn from a larger pool.
+
+| Metric | Result | Target |
+|---|---:|---:|
+| Throughput | 71.9 requests/sec | 10 requests/sec |
+| p50 latency | ~50 ms | — |
+| p99 latency | 1.43 s | < 2 s |
+| Success rate | 99.97% (49,482 / 49,493) | — |
+| Cache hit rate | 95.85% (58,475 / 61,007 Redis lookups) | 95% |
+| Peak replicas | 40 (autoscaler max) | — |
+
+![Grafana during the test: replicas scaled from 1 to 40 as CPU spiked above the 50% target, then scaled back down with traffic](../images/w255-grafana-hpa.png)
+
+- **Throughput and latency:** throughput settled at about 72 requests/sec, 7× the target, with a median latency around 50 ms. The 1.43 s p99 comes almost entirely from a brief spike to 4–5 s in the first minute, before the autoscaler had added enough pods. It wasn't a sustained slowdown.
+- **Autoscaling:** CPU briefly peaked near 80% at the start, and the autoscaler scaled from 1 to 40 replicas within the first few minutes. Ready replicas tracked desired replicas closely, and no pods failed, restarted or became unavailable during the run.
+- **Caching:** the 95.85% hit rate matches the traffic mix, confirming repeated requests are served from Redis instead of re-running inference.
+- **Measuring the cache honestly:** Redis was shared with another service, so its lifetime stats would have mixed in unrelated traffic. I reset its counters (`CONFIG RESETSTAT`) right before the run and read `keyspace_hits` and `keyspace_misses` right after, isolating the hit rate to this test alone.
+
+## What I'd do next
+
+- **Cut the cold-start spike:** raise `minReplicas` above 1, or warm pods before traffic arrives, so the first minute doesn't drive the p99.
+- **Scale on the right signal:** autoscale on request rate or latency instead of CPU, which reacts late to bursts of inference traffic.
+
+## My role
+
+Individual project for UC Berkeley MIDS DATASCI 255 (Machine Learning Systems Engineering). I built the API, containerization, Kubernetes manifests, caching, autoscaling, deployment pipeline and load testing. The fine-tuned DistilBERT model was provided by the course.
+
+## Links
+
+- [GitHub repository](https://github.com/tyler-kero/sentiment-analysis-api-eks)

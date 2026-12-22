@@ -1,0 +1,53 @@
+---
+title: "Singled Out: Red-Teaming Healthcare Data for Re-identification Risk"
+description: "A privacy red-team tool that finds the attribute combinations that single people out in Medicare-style claims data, then measures how well mitigations fix them."
+date: 2026-04-17
+categories: [Privacy Engineering, Healthcare Data, Python, Flask, Docker]
+image: ../images/singled-out-linkage.png
+---
+
+::: {.callout-note appearance="minimal"}
+**At a glance:** UC Berkeley MIDS CYBER/DATASCI 233 (Privacy Engineering) team project · probes de-identified healthcare data for re-identification risk · **two datasets that each looked safe became 99.7% identifiable once linked** · targeted generalization cut uniqueness from 100% to 5.6% · [GitHub repo](https://github.com/tyler-kero/healthcare-privacy-redteam) · [Report (PDF)](../files/singled-out-report.pdf)
+:::
+
+## The problem
+
+Removing names and IDs doesn't make healthcare data anonymous. Identity usually leaks through **combinations** of ordinary fields, like birth date, county and sex, and through linking one dataset to another. The tool attacks a dataset the way an adversary would, before it's shared, and tells the data owner which combinations are dangerous and what to change.
+
+We tested it on the CMS **DE-SynPUF** Medicare claims sample (synthetic, so no real patients), plus generated datasets for multi-table and cross-dataset scenarios.
+
+## What the tool does
+
+- **Profiles every column** by type, cardinality and granularity, flags direct identifiers, and scores how useful each column is to an attacker.
+- **Searches for risky combinations:** an exhaustive search over attribute sets up to size 3, and four greedy heuristics (minimum k, uniqueness, records at risk and a composite score) for datasets too large to search exhaustively.
+- **Measures risk** with k-anonymity, uniqueness rate, small-group prevalence and a composite 0–1 risk score, and **flags the specific records** in groups of one.
+- **Tests linkage:** joins related tables, engineers behavioral fingerprints from claims (claim counts, cost patterns, diagnosis diversity), and fuzzy-joins against outside data.
+- **Recommends mitigations,** such as binning, date truncation and rare-value suppression, and shows before/after risk and the shift in group sizes.
+
+It runs as a Flask dashboard in Docker or a CLI that writes JSON reports, with a 29-test pytest suite.
+
+## Key findings
+
+![Cross-dataset linkage: each dataset alone scores as safe, and the linked data is critically identifying](../images/singled-out-linkage.png)
+
+- **Linking is the biggest danger.** The healthcare data (risk 0.275) and a simulated social media leak (0.207) each had 0% uniqueness. A fuzzy join on just birth-year range, sex and state matched 4,789 records and pushed the linked data to **0.899 risk and 99.7% uniqueness**.
+- **Partial identifiers are enough.** The exhaustive search evaluated 15,275 combinations. Pairs as simple as the last four digits of an SSN plus birth date singled out every one of the 5,000 records.
+- **Attackers don't need the optimal combination.** All four greedy heuristics reached the same maximum risk by different column paths, so many distinct attribute sets are equally dangerous.
+- **Mitigation works, with limits.** Binning birth date and county cut the top combination's uniqueness from **100% to 5.6%** and raised k by up to 81 on other combinations. Still, 279 records stayed in groups of one, which is why the tool is a first line of defense and not a privacy guarantee.
+
+![Before and after mitigation: binning two columns breaks up the singleton groups](../images/singled-out-mitigation.png)
+
+## Next steps
+
+Stronger privacy models (l-diversity, t-closeness), attackers with background knowledge, differential privacy as a mitigation, and faster search for larger datasets.
+
+## My role
+
+Five-person team project for UC Berkeley MIDS CYBER/DATASCI 233 (Privacy Engineering). I was on the engineering team, where I focused on **reviewing and testing the risk engine**, finding and reporting issues in the code, and I **co-authored the final report**.
+
+*Team: Isaac Dallas (project lead), Jacob Schorr (lead engineer), Samantha Burger, Tyler Kero, Victor Wang.*
+
+## Links
+
+- [GitHub repository](https://github.com/tyler-kero/healthcare-privacy-redteam)
+- [Report (PDF)](../files/singled-out-report.pdf)

@@ -1,0 +1,67 @@
+---
+title: "Money Almost Made: Predicting Online Purchase Intent"
+description: "Predicting which online shopping sessions end in a purchase from website activity, comparing five models under heavy class imbalance."
+date: 2026-04-30
+categories: [Machine Learning, Neural Networks, Keras, scikit-learn, Classification]
+image: ../images/shopping-intent-auprc.png
+---
+
+::: {.callout-note appearance="minimal"}
+**At a glance:** 12,330 shopping sessions · 17 behavioral features · only ~15% of sessions end in a purchase · 5 models compared · **best model: a feedforward neural network with 0.717 test AUPRC and 83% recall on buyers** · [GitHub repo](https://github.com/tyler-kero/online-purchase-intent-prediction) · [Presentation (PDF)](../files/207_final_presentation.pdf)
+:::
+
+## The problem
+
+About 70% of online shopping carts are abandoned before checkout, and missing discounts and slow customer support are two of the most common reasons. If a site could tell, during a session, which visitors are likely to buy, it could show those visitors discounts or live help at the right moment.
+
+We built that prediction: given a session's website activity (pages visited, time spent, bounce and exit rates, page value, proximity to holidays), **will this session end in a purchase?**
+
+## Data
+
+The [UCI Online Shoppers Purchasing Intention dataset](https://archive.ics.uci.edu/dataset/468/online+shoppers+purchasing+intention+dataset): 12,330 sessions over one year, each from a different user, with 17 numeric, categorical and binary features. The data is **heavily imbalanced**: about 85% of sessions don't end in a purchase. A model that always predicts "no purchase" is 85% accurate and useless, so we evaluated every model on **AUPRC** (area under the precision–recall curve), which focuses on how well it finds the rare buyers. We used a 60/20/20 train/validation/test split.
+
+## Approach
+
+We compared five models, from simple and interpretable to flexible:
+
+- **Decision tree:** depth 4, balanced class weights
+- **AdaBoost:** 500 decision stumps
+- **Random forest:** 25 trees, balanced class weights
+- **Logistic regression:** log-transformed and scaled features, with the decision threshold lowered from 0.5 to 0.4 to catch more buyers
+- **Feedforward neural network (FFNN):** two hidden layers (64 and 32 units, ReLU), the Adam optimizer at a 0.0005 learning rate, batch size 16 and balanced class weights. Training ran up to 200 epochs, with early stopping on validation loss (patience 20) to limit overfitting.
+
+## Results
+
+![Test AUPRC by model. Every model is far above the ~0.15 no-skill baseline, and the neural network leads.](../images/shopping-intent-auprc.png)
+
+| Model | Train AUPRC | Validation AUPRC | Test AUPRC |
+|---|---:|---:|---:|
+| AdaBoost | 0.715 | 0.662 | 0.660 |
+| Logistic regression | 0.699 | 0.675 | 0.669 |
+| Decision tree | 0.723 | 0.677 | 0.670 |
+| Random forest | 0.785 | 0.712 | 0.675 |
+| **Feedforward neural network** | **0.740** | **0.746** | **0.717** |
+
+- **The neural network was the best model,** with 0.717 test AUPRC. It captures non-linear interactions between features that linear and tree models missed.
+- **It favors catching buyers:** test recall of 0.83, so it finds 5 of every 6 purchasing sessions, at a precision of 0.51 (about half of its flagged sessions buy). For a "show this visitor a discount" use case, a missed buyer is costlier than an extra discount offered, so that trade-off is the right one.
+- **It generalizes:** its train and validation scores are close, so early stopping kept it from overfitting.
+- **Simpler models remain viable:** the decision tree and random forest come within about 0.05 AUPRC and are easier to explain and run, which matters for teams with limited engineering resources.
+
+![Confusion matrices and AUPRC for each model](../images/shopping-intent-results-slide.png)
+
+## Limitations and next steps
+
+- The dataset is small (12K sessions) and from a single site, and two months of data are missing, so results may not generalize to other retailers.
+- The models see session totals, not the order of page views. Sequence models like RNNs could use that order.
+- Next steps: deeper architectures, more feature engineering, and tuning the decision threshold to the actual cost of a discount versus a lost sale.
+
+## My role
+
+Four-person team project for UC Berkeley MIDS DATASCI 207 (Applied Machine Learning). I built the baseline model and the **feedforward neural network, the best-performing model**, including its hyperparameter tuning. I also co-led exploratory data analysis and wrote the conclusions.
+
+*Team: Daniel Alvarez, Tyler Kero, Gavin Lee, Sam Sinsky.*
+
+## Links
+
+- [GitHub repository](https://github.com/tyler-kero/online-purchase-intent-prediction)
+- [Presentation (PDF)](../files/207_final_presentation.pdf)

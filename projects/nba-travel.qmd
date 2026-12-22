@@ -1,0 +1,53 @@
+---
+title: "Does Travel Hurt NBA Away Teams? A 70-Year Regression Analysis"
+description: "Linear regression on 67,000 NBA games (1947–2025) testing whether travel distance, coast-to-coast direction and crowd size affect away-team performance."
+date: 2025-12-15
+categories: [Statistics, Regression, R, Sports Analytics]
+image: ../images/nba-travel-effects.png
+---
+
+::: {.callout-note appearance="minimal"}
+**At a glance:** 67,004 regular-season NBA games, 1947–2025 · geocoded every team city to compute travel distance and direction · OLS with robust standard errors · **travel distance has no significant effect, but West→East trips are worth about +1 point to away teams** · [GitHub repo](https://github.com/tyler-kero/nba-travel-performance-analysis) · [Report (PDF)](../files/nba-travel-report.pdf)
+:::
+
+## The question
+
+NBA teams cross the country, often through several time zones, on tight schedules. Coaches, trainers and bettors all assume travel wears teams down. **Does the distance an away team travels actually change the game's outcome?** Earlier research (Deddens & Steenland, 1997) found limited effects. We revisited the question with seven decades of games.
+
+The outcome is **point differential**: away score minus home score, so negative numbers mean the home team won.
+
+## Data and feature engineering
+
+- **Source:** Kaggle's [NBA box scores dataset](https://www.kaggle.com/datasets/eoinamoore/historical-nba-data-and-player-box-scores), 72,278 games from 1947–2025.
+- **Cleaning:** kept regular-season games only, dropped 71 games with indeterminate cities (like the historic Tri-Cities team), and removed anomalies: trips over 3,500 miles and attendance over 100,000.
+- **Geocoding:** looked up the latitude and longitude of every team city with OpenStreetMap, then computed the **geodesic distance** for each away trip.
+- **Travel direction:** labeled each game *West → East coast*, *East → West coast* or *neither*, to separate time-zone effects from raw distance.
+- **Honest split:** 30% of games (20,101) were used for exploratory analysis and 70% (46,903) were held out for modeling, so the models weren't shaped by patterns spotted in the same data.
+
+![Exploratory analysis: point differential against distance, year, attendance and travel direction](../images/nba-travel-eda.png)
+
+## Approach
+
+Four nested OLS models, each adding a variable: distance → + travel direction → + attendance → + year. All use **heteroskedasticity-robust (HC1) standard errors**, since the spread of point differentials changes with year and attendance.
+
+## Results
+
+![Effect sizes from the full model, translated into points](../images/nba-travel-effects.png)
+
+- **Distance doesn't matter.** Even a 3,000-mile trip is associated with only about −0.6 points, and the effect isn't statistically significant.
+- **Direction does.** Away teams traveling **West → East** do about **+1 point better** (0.96, p < 0.01) than teams with no coast-to-coast trip. One possible explanation is circadian: a West Coast team playing an evening game in the East is playing at an earlier point in its body clock, closer to peak performance time. East → West trips have no significant effect.
+- **Crowds matter a little.** Each additional 10,000 fans is associated with about 2 more points of home advantage.
+- **Home-court advantage has shrunk.** Point differential rises 0.069 points per year (about 0.7 per decade), so away teams are slowly closing the gap.
+- **Most of the game is unexplained.** The adjusted R² is 0.005. Travel and crowd factors are real but tiny next to team quality.
+
+## Limitations
+
+- **Descriptive, not causal.** Games aren't independent: team quality, injuries and opponent strength carry across games, so the coefficients are average associations.
+- **Distance isn't fatigue.** The data has no rest days, back-to-backs or flight conditions, which likely matter more than miles.
+- **The league changed.** Over 70 years, travel got easier, rosters became more mobile and scoring rose, which may mask non-linear patterns.
+
+## Team
+
+Four-person team project for UC Berkeley MIDS DATASCI 203 (Statistics for Data Science), written in R and Quarto with tidyverse, sandwich, stargazer, tidygeocoder and geosphere.
+
+*Team: Afrah Boateng, Mackenzie Henderson, Olivia Jackson Lambert, Tyler Kero.*
