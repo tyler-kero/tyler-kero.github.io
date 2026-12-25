@@ -33,9 +33,7 @@ My projects span machine learning at scale, AI safety, computer vision, deep lea
 [<i class="bi bi-linkedin"></i> LinkedIn](https://www.linkedin.com/in/tyler-kero){.btn .btn-primary}
 [<i class="bi bi-github"></i> GitHub](https://github.com/tyler-kero){.btn .btn-outline-primary}
 [<i class="bi bi-grid-3x3-gap"></i> All projects](projects.qmd){.btn .btn-outline-primary}
-<!-- RESUME BUTTON (hidden until your resume is ready)
 [<i class="bi bi-file-earmark-person"></i> Resume](files/Tyler-Kero-Resume.pdf){.btn .btn-outline-primary}
--->
 :::
 :::
 
