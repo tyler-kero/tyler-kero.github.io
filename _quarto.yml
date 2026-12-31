@@ -8,6 +8,7 @@ project:
 website:
   title: "Tyler Kero"
   site-url: "https://tyler-kero.github.io"
+  image: images/tk-share-card.png
   description: "Data science and machine learning portfolio of Tyler Kero, UC Berkeley MIDS."
   favicon: images/tk-favicon.png
   open-graph: true
