@@ -1,4 +1,5 @@
 ---
+image: images/tk-share-card.png
 title: "Projects"
 subtitle: "Machine learning, AI safety, ML engineering and statistics: each with its write-up, results and code."
 page-layout: full

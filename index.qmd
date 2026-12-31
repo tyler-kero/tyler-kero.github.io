@@ -1,4 +1,5 @@
 ---
+image: images/tk-share-card.png
 pagetitle: "Tyler Kero · Data Science & Machine Learning"
 page-layout: full
 listing:
